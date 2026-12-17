@@ -1,0 +1,21 @@
+name: UB
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Inventory
+        run: |
+          echo "HOST: $(hostname)"
+          id
+          uname -a
+          echo "--- tools ---"
+          for t in gcloud docker aws jq; do printf "%s: " "$t"; command -v "$t" || echo NO; done
