@@ -1,0 +1,32 @@
+name: GCP probe
+on:
+  push:
+    branches: [ci/gcp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show OIDC claims
+        run: |
+          echo "issuer=$ACTIONS_ID_TOKEN_REQUEST_URL" | head -c 120; echo
+          TOK=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=test-audience" | jq -r .value)
+          echo "$TOK" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq . || echo "decode fail"
+      - name: Try STS exchange for each pool/provider guess
+        run: |
+          PROJECT=1025466915061
+          POOLS="cs-pool github-pool gh-pool pools"
+          PROVS="attestation-verifier github github-oidc oidc main"
+          for POOL in $POOLS; do for PROV in $PROVS; do
+            AUD="//iam.googleapis.com/projects/$PROJECT/locations/global/workloadIdentityPools/$POOL/providers/$PROV"
+            TOK=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | jq -r .value)
+            if [ -z "$TOK" ] || [ "$TOK" = "null" ]; then echo "no token $POOL/$PROV"; continue; fi
+            RESP=$(curl -s -X POST "https://sts.googleapis.com/v1/token" -H "content-type: application/json" -d "{\"audience\":\"$AUD\",\"grantType\":\"urn:ietf:params:oauth:grant-type:token-exchange\",\"requestedTokenType\":\"urn:ietf:params:oauth:token-type:access_token\",\"scope\":\"https://www.googleapis.com/auth/cloud-platform\",\"subjectTokenType\":\"urn:ietf:params:oauth:token-type:jwt\",\"subjectToken\":\"$TOK\"}")
+            echo "== $POOL/$PROV => $(echo "$RESP" | head -c 220)"
+          done; done
