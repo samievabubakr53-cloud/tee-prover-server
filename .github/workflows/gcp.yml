@@ -1,6 +1,6 @@
 name: G2
 on:
-  push: { branches: [ci/gcp] }
+  push: { branches: [ci/gcp2] }
   workflow_dispatch:
 permissions: { contents: read, id-token: write }
 jobs:
