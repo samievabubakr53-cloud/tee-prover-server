@@ -1,4 +1,4 @@
-name: G2
+name: G3
 on:
   push: { branches: [ci/gcp2] }
   workflow_dispatch:
@@ -8,4 +8,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: bash ./gcp2.sh
+      - run: bash ./gcp3.sh
